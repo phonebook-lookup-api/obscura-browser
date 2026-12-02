@@ -1,0 +1,1 @@
+{"description":"Website with a real controllable Obscura browser that captures a site's requests, links and APIs and exports them as Python","engines":{"node":">=22"},"main":"server.js","name":"obscura-browser","scripts":{"start":"node server.js"},"version":"1.0.0"}
