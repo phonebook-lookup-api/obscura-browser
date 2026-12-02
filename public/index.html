@@ -6,77 +6,47 @@
 <title>Obscura Browser — سحب اتصالات الموقع و الـ API</title>
 <style>
 *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Arial;background:#0b1220;color:#e5e7eb}
-header{padding:12px 16px;background:#111827;border-bottom:1px solid #1f2937;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-header h1{font-size:18px;margin:0 0 0 8px} header h1 span{color:#22d3ee}
-input,select,button{padding:9px 12px;border-radius:8px;border:1px solid #374151;background:#1f2937;color:#fff;font-size:14px}
-#url{flex:1;min-width:220px;direction:ltr;text-align:left}
-button{cursor:pointer;background:#0891b2;border-color:#0891b2} button.ghost{background:#1f2937}
-button.danger{background:#991b1b;border-color:#991b1b}
-main{display:grid;grid-template-columns:1.4fr 1fr;gap:12px;padding:12px}
-@media(max-width:900px){main{grid-template-columns:1fr}}
+header{padding:10px 14px;background:#111827;border-bottom:1px solid #1f2937;display:flex;gap:10px;align-items:center}
+header span{font-size:15px;white-space:nowrap} header span b{color:#22d3ee}
+#url{flex:1;padding:10px 12px;border-radius:8px;border:1px solid #374151;background:#1f2937;color:#fff;font-size:14px;direction:ltr;text-align:left}
+main{padding:12px;display:flex;flex-direction:column;gap:12px}
 .card{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:12px}
-.card h2{margin:0 0 8px;font-size:15px}
-#screenWrap{position:relative;background:#000;border-radius:8px;overflow:hidden;cursor:crosshair}
+#screenWrap{position:relative;background:#000;border-radius:8px;overflow:hidden}
 #screen{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:#000}
 #liveDot{position:absolute;top:8px;right:8px;background:#dc2626;color:#fff;font-size:12px;padding:3px 8px;border-radius:99px}
-#hint{font-size:12px;color:#9ca3af;margin-top:6px}
-.toolbar{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
-.toolbar input{flex:1;min-width:140px}
-#stats{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:#9ca3af;margin-bottom:8px}
-#stats b{color:#fff}
-#filter{width:100%;margin-bottom:8px}
-#reqList{max-height:62vh;overflow:auto}
+#kbd{position:absolute;bottom:8px;left:8px;width:40px;height:30px;opacity:0;font-size:16px;border:0;background:transparent;color:transparent;caret-color:transparent}
+#hint{font-size:12px;color:#9ca3af;margin-top:8px}
+#stats{font-size:13px;color:#9ca3af;margin-bottom:8px} #stats b{color:#fff}
+#filter{width:100%;padding:9px 12px;border-radius:8px;border:1px solid #374151;background:#1f2937;color:#fff;font-size:14px;margin-bottom:8px}
+#reqList{max-height:55vh;overflow:auto}
 .req{border:1px solid #1f2937;border-radius:8px;padding:8px;margin-bottom:6px;font-size:12px;cursor:pointer}
 .req .u{direction:ltr;text-align:left;word-break:break-all;color:#a5f3fc}
 .badge{display:inline-block;padding:1px 7px;border-radius:99px;font-size:11px;margin-left:4px}
 .GET{background:#065f46}.POST{background:#92400e}.XHR,.Fetch{background:#1e3a8a}.Document{background:#334155}.Script{background:#4c1d95}.Image{background:#831843}.Stylesheet{background:#134e4a}
 .st200{color:#4ade80}.st404,.st500{color:#f87171}
 pre{white-space:pre-wrap;word-break:break-all;background:#0f172a;padding:8px;border-radius:8px;direction:ltr;text-align:left;max-height:200px;overflow:auto;font-size:11px}
+.links{font-size:13px;color:#22d3ee;margin-top:8px} .links a{color:#22d3ee;text-decoration:none;margin-left:14px;cursor:pointer}
 </style>
 </head>
 <body>
 <header>
-  <h1>🕵️ <span>Obscura Browser</span> — سحب اتصالات الموقع والـ API</h1>
-  <input id="url" value="https://news.ycombinator.com" placeholder="https://example.com">
-  <button onclick="gotoUrl()">افتح الموقع ▶</button>
-  <button class="ghost" onclick="exportPy()">⬇ تصدير بايثون</button>
-  <button class="danger" onclick="clearReqs()">مسح الطلبات</button>
+  <span>🕵️ <b>Obscura Browser</b></span>
+  <input id="url" value="https://tellwhoo.com" placeholder="https://example.com" enterkeyhint="go">
 </header>
 <main>
   <section class="card">
-    <h2>المتصفح — اضغط على الصورة للتحكم فيه</h2>
-    <div id="screenWrap" onclick="clickScreen(event)">
-      <img id="screen" alt="لقطة حية — افتح موقعاً أولاً">
+    <div id="screenWrap">
+      <img id="screen" alt="لقطة حية — جارٍ فتح الموقع...">
       <span id="liveDot">● مباشر</span>
+      <input id="kbd" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="keyboard">
     </div>
-    <div id="hint">اللقطة تتحدث كل ثانية. اضغط على أي زر/رابط في الصورة وسيضغطه المتصفح الحقيقي. اكتب في المربع ثم اضغط Enter للكتابة داخل الموقع.</div>
-    <div class="toolbar">
-      <input id="typeBox" placeholder="اكتب نصاً داخل الموقع...">
-      <button onclick="typeText()">اكتب</button>
-      <button class="ghost" onclick="pressKey('Enter')">Enter ↵</button>
-      <button class="ghost" onclick="pressKey('Tab')">Tab</button>
-    </div>
-    <div class="toolbar">
-      <input id="searchBox" placeholder="ابحث داخل الموقع...">
-      <button onclick="searchSite()">بحث 🔍</button>
-      <input id="evalBox" placeholder="JS: document.title" style="direction:ltr">
-      <button class="ghost" onclick="evalJs()">تشغيل JS</button>
-    </div>
-    <div id="evalOut" style="font-size:13px;color:#a5f3fc;margin-top:6px"></div>
-    <div class="toolbar" style="border-top:1px solid #1f2937;padding-top:10px">
-      <input id="loginUrl" placeholder="رابط صفحة الدخول (اختياري — يفتحها أولاً)">
-      <input id="loginUser" placeholder="اسم المستخدم / الإيميل" autocomplete="off">
-      <input id="loginPass" type="password" placeholder="كلمة المرور" autocomplete="off">
-      <button onclick="doLogin()">تسجيل الدخول 🔐</button>
-      <button class="ghost" onclick="showCookies()">الكوكيز 🍪</button>
-    </div>
-    <div id="loginOut" style="font-size:13px;color:#a5f3fc;margin-top:6px">للمواقع اللي تحتاج دخول: اكتب بياناتك هنا، المتصفح يعبّيها ويدخل، والجلسة تبقى محفوظة — وكل طلب بعده يطلع مسجّل دخول. أو ادخل يدوياً بالضغط على الصورة والكتابة، نفس النتيجة.</div>
+    <div id="hint">المس الصورة: يضغط المتصفح الحقيقي في نفس المكان، وتنفتح لوحة مفاتيحك وتكتب مباشرة داخل الموقع — رقم، نص، تسجيل دخول، بحث، أي شيء. وكل طلب يطلع من الموقع يُلتقط تلقائياً تحت، بدون ما تسوي شي.</div>
   </section>
   <section class="card">
-    <h2>الاتصالات الملتقطة — مباشرة</h2>
     <div id="stats">الطلبات: <b id="cReq">0</b> | دومينات: <b id="cDom">0</b> | API (XHR/Fetch): <b id="cApi">0</b> | متعقبات: <b id="cTr">0</b></div>
     <input id="filter" placeholder="فلتر: api, json, google, .js ..." oninput="render()">
     <div id="reqList"></div>
+    <div class="links"><a onclick="exportPy()">⬇ تصدير بايثون</a><a onclick="clearReqs()">مسح الطلبات</a></div>
   </section>
 </main>
 <script>
@@ -88,46 +58,31 @@ async function api(path, body) {
 async function gotoUrl() {
   const url = document.getElementById('url').value.trim();
   if (!url) return;
-  document.getElementById('evalOut').textContent = 'جارٍ فتح ' + url + ' ...';
   await api('/api/goto', {url});
 }
+// المس على الصورة: ضغطة حقيقية في المتصفح + فتح لوحة المفاتيح للكتابة المباشرة
 async function clickScreen(e) {
   const img = document.getElementById('screen');
   const r = img.getBoundingClientRect();
   const x = Math.round((e.clientX - r.left) / r.width * 1280);
   const y = Math.round((e.clientY - r.top) / r.height * 720);
-  const res = await api('/api/click', {x, y});
-  document.getElementById('evalOut').textContent = res.clicked ? ('ضغطت: ' + res.clicked.tag + ' ' + (res.clicked.text || '')) : ('ضغطة في ' + x + ',' + y);
+  await api('/api/click', {x, y});
+  const k = document.getElementById('kbd');
+  k.focus();
 }
-async function typeText() {
-  const t = document.getElementById('typeBox').value; if (!t) return;
-  await api('/api/type', {text: t});
-  document.getElementById('typeBox').value = '';
-}
-async function pressKey(k) { await api('/api/key', {key: k}); }
-async function searchSite() {
-  const q = document.getElementById('searchBox').value; if (!q) return;
-  const res = await api('/api/search', {query: q});
-  document.getElementById('evalOut').textContent = res.result || '';
-}
-async function evalJs() {
-  const js = document.getElementById('evalBox').value; if (!js) return;
-  const res = await api('/api/eval', {js});
-  document.getElementById('evalOut').textContent = JSON.stringify(res.result);
-}
-async function doLogin() {
-  const url = document.getElementById('loginUrl').value.trim();
-  const username = document.getElementById('loginUser').value;
-  const password = document.getElementById('loginPass').value;
-  if (!username || !password) { document.getElementById('loginOut').textContent = 'اكتب اسم المستخدم وكلمة المرور أولاً'; return; }
-  document.getElementById('loginOut').textContent = 'جارٍ تسجيل الدخول...';
-  const res = await api('/api/login', {url, username, password});
-  document.getElementById('loginOut').textContent = res.ok ? ('دخلت: ' + res.title + ' — ' + res.url + ' | كوكيز: ' + res.cookiesCount) : ('فشل: ' + (res.error || 'ما لقيت حقول الدخول، جرّب يدوياً من الصورة'));
-}
-async function showCookies() {
-  const res = await api('/api/cookies');
-  document.getElementById('loginOut').textContent = 'الكوكيز المحفوظة (' + res.count + '): ' + res.cookies.map(c => c.name + '=' + String(c.value).slice(0, 20)).join('، ');
-}
+document.getElementById('screenWrap').addEventListener('click', clickScreen);
+// الكتابة المباشرة: كل حرف تكتبه يروح للمتصفح الحقيقي في نفس اللحظة
+const kbd = document.getElementById('kbd');
+kbd.addEventListener('input', async () => {
+  const v = kbd.value; if (!v) return;
+  kbd.value = '';
+  await api('/api/type', {text: v});
+});
+kbd.addEventListener('keydown', async (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); await api('/api/key', {key: 'Enter'}); }
+  else if (e.key === 'Backspace' && !kbd.value) { await api('/api/key', {key: 'Backspace'}); }
+  else if (e.key === 'Tab') { e.preventDefault(); await api('/api/key', {key: 'Tab'}); }
+});
 function exportPy() { window.location = '/api/export-python'; }
 async function clearReqs() { await api('/api/clear', {}); }
 function esc(s){ return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
@@ -158,9 +113,12 @@ async function tick() {
     }
   } catch {}
 }
-document.getElementById('typeBox').addEventListener('keydown', e => { if (e.key === 'Enter') typeText(); });
-document.getElementById('searchBox').addEventListener('keydown', e => { if (e.key === 'Enter') searchSite(); });
 document.getElementById('url').addEventListener('keydown', e => { if (e.key === 'Enter') gotoUrl(); });
+// يفتح الموقع مباشرة عند الدخول: ?url=... أو tellwhoo.com افتراضياً
+const params = new URLSearchParams(location.search);
+const startUrl = params.get('url') || 'https://tellwhoo.com';
+document.getElementById('url').value = startUrl;
+gotoUrl();
 setInterval(tick, 1000); tick();
 </script>
 </body>
