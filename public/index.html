@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Obscura Browser — سحب اتصالات الموقع و الـ API</title>
+<style>
+*{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Arial;background:#0b1220;color:#e5e7eb}
+header{padding:12px 16px;background:#111827;border-bottom:1px solid #1f2937;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+header h1{font-size:18px;margin:0 0 0 8px} header h1 span{color:#22d3ee}
+input,select,button{padding:9px 12px;border-radius:8px;border:1px solid #374151;background:#1f2937;color:#fff;font-size:14px}
+#url{flex:1;min-width:220px;direction:ltr;text-align:left}
+button{cursor:pointer;background:#0891b2;border-color:#0891b2} button.ghost{background:#1f2937}
+button.danger{background:#991b1b;border-color:#991b1b}
+main{display:grid;grid-template-columns:1.4fr 1fr;gap:12px;padding:12px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:12px}
+.card h2{margin:0 0 8px;font-size:15px}
+#screenWrap{position:relative;background:#000;border-radius:8px;overflow:hidden;cursor:crosshair}
+#screen{width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:#000}
+#liveDot{position:absolute;top:8px;right:8px;background:#dc2626;color:#fff;font-size:12px;padding:3px 8px;border-radius:99px}
+#hint{font-size:12px;color:#9ca3af;margin-top:6px}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.toolbar input{flex:1;min-width:140px}
+#stats{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:#9ca3af;margin-bottom:8px}
+#stats b{color:#fff}
+#filter{width:100%;margin-bottom:8px}
+#reqList{max-height:62vh;overflow:auto}
+.req{border:1px solid #1f2937;border-radius:8px;padding:8px;margin-bottom:6px;font-size:12px;cursor:pointer}
+.req .u{direction:ltr;text-align:left;word-break:break-all;color:#a5f3fc}
+.badge{display:inline-block;padding:1px 7px;border-radius:99px;font-size:11px;margin-left:4px}
+.GET{background:#065f46}.POST{background:#92400e}.XHR,.Fetch{background:#1e3a8a}.Document{background:#334155}.Script{background:#4c1d95}.Image{background:#831843}.Stylesheet{background:#134e4a}
+.st200{color:#4ade80}.st404,.st500{color:#f87171}
+pre{white-space:pre-wrap;word-break:break-all;background:#0f172a;padding:8px;border-radius:8px;direction:ltr;text-align:left;max-height:200px;overflow:auto;font-size:11px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🕵️ <span>Obscura Browser</span> — سحب اتصالات الموقع والـ API</h1>
+  <input id="url" value="https://news.ycombinator.com" placeholder="https://example.com">
+  <button onclick="gotoUrl()">افتح الموقع ▶</button>
+  <button class="ghost" onclick="exportPy()">⬇ تصدير بايثون</button>
+  <button class="danger" onclick="clearReqs()">مسح الطلبات</button>
+</header>
+<main>
+  <section class="card">
+    <h2>المتصفح — اضغط على الصورة للتحكم فيه</h2>
+    <div id="screenWrap" onclick="clickScreen(event)">
+      <img id="screen" alt="لقطة حية — افتح موقعاً أولاً">
+      <span id="liveDot">● مباشر</span>
+    </div>
+    <div id="hint">اللقطة تتحدث كل ثانية. اضغط على أي زر/رابط في الصورة وسيضغطه المتصفح الحقيقي. اكتب في المربع ثم اضغط Enter للكتابة داخل الموقع.</div>
+    <div class="toolbar">
+      <input id="typeBox" placeholder="اكتب نصاً داخل الموقع...">
+      <button onclick="typeText()">اكتب</button>
+      <button class="ghost" onclick="pressKey('Enter')">Enter ↵</button>
+      <button class="ghost" onclick="pressKey('Tab')">Tab</button>
+    </div>
+    <div class="toolbar">
+      <input id="searchBox" placeholder="ابحث داخل الموقع...">
+      <button onclick="searchSite()">بحث 🔍</button>
+      <input id="evalBox" placeholder="JS: document.title" style="direction:ltr">
+      <button class="ghost" onclick="evalJs()">تشغيل JS</button>
+    </div>
+    <div id="evalOut" style="font-size:13px;color:#a5f3fc;margin-top:6px"></div>
+    <div class="toolbar" style="border-top:1px solid #1f2937;padding-top:10px">
+      <input id="loginUrl" placeholder="رابط صفحة الدخول (اختياري — يفتحها أولاً)">
+      <input id="loginUser" placeholder="اسم المستخدم / الإيميل" autocomplete="off">
+      <input id="loginPass" type="password" placeholder="كلمة المرور" autocomplete="off">
+      <button onclick="doLogin()">تسجيل الدخول 🔐</button>
+      <button class="ghost" onclick="showCookies()">الكوكيز 🍪</button>
+    </div>
+    <div id="loginOut" style="font-size:13px;color:#a5f3fc;margin-top:6px">للمواقع اللي تحتاج دخول: اكتب بياناتك هنا، المتصفح يعبّيها ويدخل، والجلسة تبقى محفوظة — وكل طلب بعده يطلع مسجّل دخول. أو ادخل يدوياً بالضغط على الصورة والكتابة، نفس النتيجة.</div>
+  </section>
+  <section class="card">
+    <h2>الاتصالات الملتقطة — مباشرة</h2>
+    <div id="stats">الطلبات: <b id="cReq">0</b> | دومينات: <b id="cDom">0</b> | API (XHR/Fetch): <b id="cApi">0</b> | متعقبات: <b id="cTr">0</b></div>
+    <input id="filter" placeholder="فلتر: api, json, google, .js ..." oninput="render()">
+    <div id="reqList"></div>
+  </section>
+</main>
+<script>
+let state = {requests: []};
+async function api(path, body) {
+  const r = await fetch(path, {method: body ? 'POST' : 'GET', headers: {'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  return r.json();
+}
+async function gotoUrl() {
+  const url = document.getElementById('url').value.trim();
+  if (!url) return;
+  document.getElementById('evalOut').textContent = 'جارٍ فتح ' + url + ' ...';
+  await api('/api/goto', {url});
+}
+async function clickScreen(e) {
+  const img = document.getElementById('screen');
+  const r = img.getBoundingClientRect();
+  const x = Math.round((e.clientX - r.left) / r.width * 1280);
+  const y = Math.round((e.clientY - r.top) / r.height * 720);
+  const res = await api('/api/click', {x, y});
+  document.getElementById('evalOut').textContent = res.clicked ? ('ضغطت: ' + res.clicked.tag + ' ' + (res.clicked.text || '')) : ('ضغطة في ' + x + ',' + y);
+}
+async function typeText() {
+  const t = document.getElementById('typeBox').value; if (!t) return;
+  await api('/api/type', {text: t});
+  document.getElementById('typeBox').value = '';
+}
+async function pressKey(k) { await api('/api/key', {key: k}); }
+async function searchSite() {
+  const q = document.getElementById('searchBox').value; if (!q) return;
+  const res = await api('/api/search', {query: q});
+  document.getElementById('evalOut').textContent = res.result || '';
+}
+async function evalJs() {
+  const js = document.getElementById('evalBox').value; if (!js) return;
+  const res = await api('/api/eval', {js});
+  document.getElementById('evalOut').textContent = JSON.stringify(res.result);
+}
+async function doLogin() {
+  const url = document.getElementById('loginUrl').value.trim();
+  const username = document.getElementById('loginUser').value;
+  const password = document.getElementById('loginPass').value;
+  if (!username || !password) { document.getElementById('loginOut').textContent = 'اكتب اسم المستخدم وكلمة المرور أولاً'; return; }
+  document.getElementById('loginOut').textContent = 'جارٍ تسجيل الدخول...';
+  const res = await api('/api/login', {url, username, password});
+  document.getElementById('loginOut').textContent = res.ok ? ('دخلت: ' + res.title + ' — ' + res.url + ' | كوكيز: ' + res.cookiesCount) : ('فشل: ' + (res.error || 'ما لقيت حقول الدخول، جرّب يدوياً من الصورة'));
+}
+async function showCookies() {
+  const res = await api('/api/cookies');
+  document.getElementById('loginOut').textContent = 'الكوكيز المحفوظة (' + res.count + '): ' + res.cookies.map(c => c.name + '=' + String(c.value).slice(0, 20)).join('، ');
+}
+function exportPy() { window.location = '/api/export-python'; }
+async function clearReqs() { await api('/api/clear', {}); }
+function esc(s){ return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+function render() {
+  const f = (document.getElementById('filter').value || '').toLowerCase();
+  const list = state.requests.filter(r => !f || (r.url + ' ' + r.type + ' ' + r.method).toLowerCase().includes(f));
+  document.getElementById('cReq').textContent = state.requests.length;
+  document.getElementById('cDom').textContent = Object.keys(state.domains || {}).length;
+  document.getElementById('cApi').textContent = state.requests.filter(r => r.type === 'XHR' || r.type === 'Fetch').length;
+  document.getElementById('cTr').textContent = (state.trackers || []).length;
+  document.getElementById('reqList').innerHTML = list.map((r, i) => `
+    <div class="req" onclick="this.querySelector('pre').style.display = this.querySelector('pre').style.display === 'none' ? 'block' : 'none'">
+      <span class="badge ${r.method}">${esc(r.method)}</span>
+      <span class="badge ${r.type}">${esc(r.type || '?')}</span>
+      <span class="st${String(r.status).slice(0,1)}00">${esc(r.status ?? '…')}</span>
+      <div class="u">${esc(r.url)}</div>
+      <pre style="display:none">${esc(JSON.stringify({headers: r.headers, postData: r.postData, responseBody: (r.responseBody || '').slice(0, 2000)}, null, 2))}</pre>
+    </div>`).join('') || '<div style="color:#9ca3af">لا توجد طلبات بعد — افتح موقعاً.</div>';
+}
+async function tick() {
+  try {
+    const s = await (await fetch('/api/state')).json();
+    state = s; render();
+    if (s.hasScreenshot) {
+      const img = document.getElementById('screen');
+      img.src = '/api/screenshot?t=' + Date.now();
+      document.getElementById('liveDot').textContent = '● مباشر — ' + (s.title || s.url || '');
+    }
+  } catch {}
+}
+document.getElementById('typeBox').addEventListener('keydown', e => { if (e.key === 'Enter') typeText(); });
+document.getElementById('searchBox').addEventListener('keydown', e => { if (e.key === 'Enter') searchSite(); });
+document.getElementById('url').addEventListener('keydown', e => { if (e.key === 'Enter') gotoUrl(); });
+setInterval(tick, 1000); tick();
+</script>
+</body>
+</html>
